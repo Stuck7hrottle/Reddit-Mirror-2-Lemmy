@@ -45,6 +45,8 @@ from pathlib import Path
 
 import requests
 
+import reddit_auth
+
 import auto_mirror as am
 import mirror_media as mm
 
@@ -121,23 +123,9 @@ class RedditClient:
         self.expires = 0.0
 
     def _renew(self) -> None:
-        cid, secret = os.getenv("REDDIT_CLIENT_ID"), os.getenv("REDDIT_CLIENT_SECRET")
-        self.token, self.expires = None, time.time() + 600
-        if not (cid and secret):
-            return
-        try:
-            r = requests.post(
-                "https://www.reddit.com/api/v1/access_token",
-                auth=requests.auth.HTTPBasicAuth(cid, secret),
-                data={"grant_type": "client_credentials"},
-                headers={"User-Agent": USER_AGENT}, timeout=15,
-            )
-            data = r.json() if r.ok else {}
-            if data.get("access_token"):
-                self.token = data["access_token"]
-                self.expires = time.time() + max(300, int(data.get("expires_in", 3600)) - 300)
-        except (requests.RequestException, ValueError):
-            pass
+        # As the bridge account when set (see reddit_auth.py)
+        self.token = reddit_auth.get_token(force=True)
+        self.expires = time.time() + 600
 
     def headers(self, force: bool = False) -> dict:
         if force or time.time() >= self.expires:
