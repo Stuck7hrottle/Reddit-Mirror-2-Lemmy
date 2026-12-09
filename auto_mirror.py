@@ -29,6 +29,8 @@ from html import unescape
 
 import requests
 
+import reddit_auth
+
 from job_queue import JobDB
 from db_cache import DB
 from comment_mirror import mirror_comment_to_lemmy
@@ -728,15 +730,10 @@ def fetch_reddit_submission(submission_id: str):
     base_url = f"https://www.reddit.com/comments/{submission_id}.json"
     headers = {"User-Agent": user_agent}
 
-    # OAuth if creds provided
+    # Log in through the API (as the bridge account when set; see reddit_auth.py)
     if client_id and client_secret:
-        token_url = "https://www.reddit.com/api/v1/access_token"
-        auth = requests.auth.HTTPBasicAuth(client_id, client_secret)
-        data = {"grant_type": "client_credentials"}
-        token_res = requests.post(token_url, auth=auth, data=data, headers=headers, timeout=15)
-        if token_res.ok:
-            token = token_res.json().get("access_token")
-            headers["Authorization"] = f"bearer {token}"
+        headers = reddit_auth.auth_headers()
+        if "Authorization" in headers:
             base_url = f"https://oauth.reddit.com/by_id/t3_{submission_id}.json"
 
     # Retry (429 backoff)
@@ -1008,12 +1005,8 @@ def mirror_once(subreddit_name: str, test_mode: bool = False):
         url = f"https://www.reddit.com/r/{subreddit_name}/new.json"
         
         if client_id and client_secret:
-            token_url = "https://www.reddit.com/api/v1/access_token"
-            auth = requests.auth.HTTPBasicAuth(client_id, client_secret)
-            token_res = requests.post(token_url, auth=auth, data={"grant_type": "client_credentials"}, headers=headers, timeout=15)
-            if token_res.ok:
-                token = token_res.json().get("access_token")
-                headers["Authorization"] = f"bearer {token}"
+            headers = reddit_auth.auth_headers()
+            if "Authorization" in headers:
                 url = f"https://oauth.reddit.com/r/{subreddit_name}/new.json"
 
         # --- enhanced rate-limit handling ---
