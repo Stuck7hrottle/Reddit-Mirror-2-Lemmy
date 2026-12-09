@@ -69,6 +69,12 @@ worker is logged to `logs/bridge.log`, errors to `logs/errors.log`.
 >   an account that behaves like a bot to verify it's human; a personal account
 >   that also runs the bot can get restricted.
 > - **Apply for Reddit's [App] label** for the bot accounts (see r/redditdev).
+> - **The bridge reads Reddit logged in as `REDDIT_USERNAME`.** Reddit returns
+>   empty listings to app-only logins for subreddits it age-gates (even ones not
+>   marked NSFW), so the account matters: it must not use two-factor
+>   authentication, and if Reddit ever asks it to verify its age, do that once on
+>   the website or app while logged in as it. If its login fails, the bridge logs
+>   a warning and falls back to an app-only login.
 > - **Set a descriptive user agent** in Reddit's format, e.g.
 >   `REDDIT_USER_AGENT=linux:MyMirrorBot:1.0 (by /u/your_username)`.
 > - **Keep the request volume modest.** Comment sync re-checks every post from
