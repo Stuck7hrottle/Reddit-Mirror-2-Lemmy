@@ -33,8 +33,10 @@ REDDIT_PASSWORD = os.getenv("REDDIT_PASSWORD")
 REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "reddit-lemmy-bridge/1.0")
 
 LEMMY_URL = os.getenv("LEMMY_URL", "https://example.com")
-LEMMY_USER = os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_USER")
-LEMMY_PASS = os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_PASS")
+# Comment account: LEMMY_USER_COMMENTS (examples/.env) or LEMMY_COMMENT_USER (older name),
+# else the post account. The same order is used everywhere comments are posted.
+LEMMY_USER = os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_COMMENT_USER") or os.getenv("LEMMY_USER")
+LEMMY_PASS = os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_COMMENT_PASS") or os.getenv("LEMMY_PASS")
 
 DATA_DIR = Path(os.getenv("DATA_DIR", "/app/data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -128,10 +130,19 @@ def reddit_comment_signature(comment: Comment) -> str:
 # --------------------------
 # Lemmy API
 # --------------------------
+def _cached_jwt() -> str | None:
+    """The saved login, only if it was saved for LEMMY_USER (older files don't say whose it is)."""
+    if not TOKEN_FILE.exists():
+        return None
+    data = load_json(TOKEN_FILE, {})
+    if str(data.get("user") or "").lower() != str(LEMMY_USER or "").lower():
+        return None
+    return data.get("jwt")
+
+
 def lemmy_login(force: bool = False) -> str:
-    if not force and TOKEN_FILE.exists():
-        data = load_json(TOKEN_FILE, {})
-        jwt = data.get("jwt")
+    if not force:
+        jwt = _cached_jwt()
         if jwt:
             return jwt
 
@@ -140,12 +151,10 @@ def lemmy_login(force: bool = False) -> str:
 
         # 🧩 Prevent redundant logins if another process logged in recently
     if not force and not acquire_token_lock(timeout=90):
-        if TOKEN_FILE.exists():
-            data = load_json(TOKEN_FILE, {})
-            jwt = data.get("jwt")
-            if jwt:
-                print("♻️ Reusing cached Lemmy JWT due to recent login lock.")
-                return jwt
+        jwt = _cached_jwt()
+        if jwt:
+            print("♻️ Reusing cached Lemmy JWT due to recent login lock.")
+            return jwt
 
     for attempt in range(5):
         global LAST_LOGIN_TIME
@@ -175,7 +184,7 @@ def lemmy_login(force: bool = False) -> str:
         if not jwt:
             raise RuntimeError("No JWT returned by Lemmy login.")
 
-        save_json(TOKEN_FILE, {"jwt": jwt, "cached_at": time.time()})
+        save_json(TOKEN_FILE, {"jwt": jwt, "user": LEMMY_USER, "cached_at": time.time()})
         print("✅ Logged into Lemmy (token cached)")
 
         try:
@@ -239,7 +248,7 @@ def get_or_refresh_jwt(force: bool = False) -> str:
             jwt = lemmy_login(force=True)
 
         _jwt_cache = {"token": jwt, "timestamp": now}
-        save_json(TOKEN_FILE, {"jwt": jwt, "cached_at": now})
+        save_json(TOKEN_FILE, {"jwt": jwt, "user": LEMMY_USER, "cached_at": now})
         print("✅ JWT refreshed and verified")
         return jwt
 

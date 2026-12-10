@@ -129,8 +129,8 @@ def safe_post_to_reddit(post_fn, retries=3, cooldown=30):
 def sync_lemmy_to_reddit(force_backfill=False):
     db = DB()
     jwt = get_valid_token(
-        username=os.getenv("LEMMY_COMMENT_USER", os.getenv("LEMMY_USER")),
-        password=os.getenv("LEMMY_COMMENT_PASS", os.getenv("LEMMY_PASS")),
+        username=os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_COMMENT_USER") or os.getenv("LEMMY_USER"),
+        password=os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_COMMENT_PASS") or os.getenv("LEMMY_PASS"),
     )
     reddit = create_reddit_client()
 

@@ -215,8 +215,8 @@ def _get_lemmy_jwt() -> Optional[str]:
     if get_valid_token:
         try:
             jwt = get_valid_token(
-                username=os.getenv("LEMMY_COMMENT_USER", os.getenv("LEMMY_USER")),
-                password=os.getenv("LEMMY_COMMENT_PASS", os.getenv("LEMMY_PASS")),
+                username=os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_COMMENT_USER") or os.getenv("LEMMY_USER"),
+                password=os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_COMMENT_PASS") or os.getenv("LEMMY_PASS"),
             )
         except Exception as e:
             log(f"⚠️ Failed to get_valid_token(): {e}")
