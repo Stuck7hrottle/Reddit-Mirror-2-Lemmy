@@ -153,8 +153,8 @@ def mirror_new_reddit_replies(force_backfill=False):
 
         # 💡 Fetch a fresh JWT at the start of every batch
         jwt = get_valid_token(
-            username=os.getenv("LEMMY_COMMENT_USER", os.getenv("LEMMY_USER")),
-            password=os.getenv("LEMMY_COMMENT_PASS", os.getenv("LEMMY_PASS")),
+            username=os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_COMMENT_USER") or os.getenv("LEMMY_USER"),
+            password=os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_COMMENT_PASS") or os.getenv("LEMMY_PASS"),
         )
         headers = {"Authorization": f"Bearer {jwt}"}
 
@@ -229,8 +229,8 @@ def mirror_new_reddit_replies(force_backfill=False):
                     # 🔄 Refresh on 401
                     if r.status_code == 401:
                         jwt = get_valid_token(
-                            username=os.getenv("LEMMY_COMMENT_USER", os.getenv("LEMMY_USER")),
-                            password=os.getenv("LEMMY_COMMENT_PASS", os.getenv("LEMMY_PASS")),
+                            username=os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_COMMENT_USER") or os.getenv("LEMMY_USER"),
+                            password=os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_COMMENT_PASS") or os.getenv("LEMMY_PASS"),
                         )
                         headers = {"Authorization": f"Bearer {jwt}"}
                         r = requests.post(
@@ -245,8 +245,8 @@ def mirror_new_reddit_replies(force_backfill=False):
                         log(f"⚠️ Lemmy rejected comment — retrying once after 3s (r:{reddit_comment_id})…")
                         time.sleep(3)
                         jwt = get_valid_token(
-                            username=os.getenv("LEMMY_COMMENT_USER", os.getenv("LEMMY_USER")),
-                            password=os.getenv("LEMMY_COMMENT_PASS", os.getenv("LEMMY_PASS")),
+                            username=os.getenv("LEMMY_USER_COMMENTS") or os.getenv("LEMMY_COMMENT_USER") or os.getenv("LEMMY_USER"),
+                            password=os.getenv("LEMMY_PASS_COMMENTS") or os.getenv("LEMMY_COMMENT_PASS") or os.getenv("LEMMY_PASS"),
                         )
                         headers = {"Authorization": f"Bearer {jwt}"}
                         r = requests.post(
